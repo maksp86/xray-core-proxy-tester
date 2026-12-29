@@ -5,8 +5,9 @@ Guidance for future coding agents working in this repository.
 ## Project Notes
 
 - This is a Go CLI for testing Xray-core outbound configs.
-- Xray-core is vendored as a git submodule under `third_party/Xray-core`.
+- Xray-core is vendored as a git submodule under `third_party/Xray-core` (pinned to v26.12.22, requires Go 1.27).
 - The app intentionally uses `core.Dial` directly instead of opening a local SOCKS/HTTP proxy port.
+- Xray-core v26.12.22 uses `settings.multiplex` for VLESS/VMess multiplex and ignores the legacy top-level `mux` block. Mux is disabled by default by removing both `settings.multiplex` and `mux` from the temporary outbound config.
 
 ## Xray Instance Lifecycle
 

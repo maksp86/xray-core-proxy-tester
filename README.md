@@ -6,7 +6,7 @@ Xray-core uses process-global networking state and documents that only one `Serv
 
 ## Xray-core
 
-`XTLS/Xray-core` is included as a git submodule in `third_party/Xray-core` and pinned to latest release.
+`XTLS/Xray-core` is included as a git submodule in `third_party/Xray-core` and pinned to latest release (v26.12.22).
 
 ```bash
 git submodule update --init --recursive
@@ -57,6 +57,8 @@ Supports either a JSON array of outbounds or an object with an `outbounds` field
 
 If `tag` is missing, the app assigns a stable tag such as `outbound-1`. Duplicate tags are suffixed automatically.
 
+Outbound settings must use the current Xray-core format: protocol fields are placed directly in `settings` (for example `settings.address`, `settings.port`, `settings.id`) and multiplex settings go in `settings.multiplex`. Legacy nested formats such as `settings.vnext` and `settings.servers` are no longer accepted by Xray-core v26.12.22 and are reported as `invalid_outbound`.
+
 ## Arguments
 
 * `--test-type`: `url` or `speed`
@@ -69,8 +71,8 @@ If `tag` is missing, the app assigns a stable tag such as `outbound-1`. Duplicat
 * `--geoip2-db-path`: optional path to GeoIP2/GeoLite2 City database (`.mmdb`); when set and exit IP is detected, adds `country` and `city` to result
 * `--parallelism`: maximum number of worker goroutines. All workers share one Xray instance inside the process
 * `--min-speed-mbps`: optional minimum speed threshold; if not reached, the reason is `speed_below_threshold`
-* `--max-latency-ms`: optional maximum latency threshold; if exceeded, the reason is `latency_exceeded`
-* `--allow-mux`: preserve outbound `mux` settings; by default tests disable mux in the temporary Xray config to avoid lingering mux client connections
+* `--max-latency`: optional maximum latency threshold; if exceeded, the reason is `latency_exceeded`
+* `--allow-mux`: preserve outbound mux settings (`settings.multiplex` and legacy `mux`); by default tests remove them from the temporary Xray config to avoid lingering mux client connections
 
 ## Output format
 

@@ -7,9 +7,18 @@ import (
 
 func TestBuildConfigDisablesMuxByDefault(t *testing.T) {
 	configJSON, err := buildConfig(json.RawMessage(`{
-		"protocol": "freedom",
+		"protocol": "vless",
 		"tag": "direct",
-		"settings": {},
+		"settings": {
+			"address": "127.0.0.1",
+			"port": 443,
+			"id": "d19768cb-2891-4c3c-b45d-863f8fd64b6d",
+			"encryption": "none",
+			"multiplex": {
+				"maxInnerConns": 8,
+				"xudpMaxInnerConns": 4
+			}
+		},
 		"mux": {
 			"enabled": true,
 			"concurrency": 8,
@@ -21,29 +30,27 @@ func TestBuildConfigDisablesMuxByDefault(t *testing.T) {
 	}
 
 	outbound := firstOutbound(t, configJSON)
-	mux := outbound["mux"].(map[string]any)
-	if mux["enabled"].(bool) {
-		t.Fatalf("mux.enabled = true, want false")
+	if _, ok := outbound["mux"]; ok {
+		t.Fatalf("legacy mux is still present in outbound: %v", outbound["mux"])
 	}
-	if got := int(mux["concurrency"].(float64)); got != -1 {
-		t.Fatalf("mux.concurrency = %d, want -1", got)
-	}
-	if got := int(mux["xudpConcurrency"].(float64)); got != -1 {
-		t.Fatalf("mux.xudpConcurrency = %d, want -1", got)
-	}
-	if got := mux["xudpProxyUDP443"].(string); got != "skip" {
-		t.Fatalf("mux.xudpProxyUDP443 = %q, want skip", got)
+	settings := outbound["settings"].(map[string]any)
+	if _, ok := settings["multiplex"]; ok {
+		t.Fatalf("settings.multiplex is still present: %v", settings["multiplex"])
 	}
 }
 
 func TestBuildConfigPreservesMuxWhenAllowed(t *testing.T) {
 	configJSON, err := buildConfig(json.RawMessage(`{
-		"protocol": "freedom",
+		"protocol": "vless",
 		"tag": "direct",
-		"settings": {},
-		"mux": {
-			"enabled": true,
-			"concurrency": 8
+		"settings": {
+			"address": "127.0.0.1",
+			"port": 443,
+			"id": "d19768cb-2891-4c3c-b45d-863f8fd64b6d",
+			"encryption": "none",
+			"multiplex": {
+				"maxInnerConns": 8
+			}
 		}
 	}`), true)
 	if err != nil {
@@ -51,30 +58,22 @@ func TestBuildConfigPreservesMuxWhenAllowed(t *testing.T) {
 	}
 
 	outbound := firstOutbound(t, configJSON)
-	mux := outbound["mux"].(map[string]any)
-	if !mux["enabled"].(bool) {
-		t.Fatalf("mux.enabled = false, want true")
-	}
-	if got := int(mux["concurrency"].(float64)); got != 8 {
-		t.Fatalf("mux.concurrency = %d, want 8", got)
+	settings := outbound["settings"].(map[string]any)
+	multiplex := settings["multiplex"].(map[string]any)
+	if got := int(multiplex["maxInnerConns"].(float64)); got != 8 {
+		t.Fatalf("multiplex.maxInnerConns = %d, want 8", got)
 	}
 }
 
-func TestBuildConfigReturnsErrorOnXrayPanic(t *testing.T) {
+func TestBuildConfigReturnsErrorOnInvalidVLESSEncryption(t *testing.T) {
 	_, err := buildConfig(json.RawMessage(`{
 		"tag": "bad-vless",
 		"protocol": "vless",
 		"settings": {
-			"vnext": [{
-				"address": "86.104.74.157",
-				"port": 509,
-				"users": [{
-					"id": "3aaf0a8b-9a70-4cf0-9f3f-8eb7ccd3fb63",
-					"email": "t@t.tt",
-					"security": "auto",
-					"encryption": "mlkem768x25519plus.native.0rtt..."
-				}]
-			}]
+			"address": "86.104.74.157",
+			"port": 509,
+			"id": "3aaf0a8b-9a70-4cf0-9f3f-8eb7ccd3fb63",
+			"encryption": "mlkem768x25519plus.native.0rtt..."
 		},
 		"streamSettings": {
 			"network": "ws",

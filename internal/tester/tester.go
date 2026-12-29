@@ -495,11 +495,11 @@ func disableMux(raw json.RawMessage) (json.RawMessage, error) {
 	if err := json.Unmarshal(raw, &obj); err != nil {
 		return nil, err
 	}
-	obj["mux"] = map[string]any{
-		"enabled":         false,
-		"concurrency":     -1,
-		"xudpConcurrency": -1,
-		"xudpProxyUDP443": "skip",
+	// Xray-core v26.12.22 ignores the legacy top-level "mux" block and reads
+	// multiplex settings from "settings.multiplex" for VLESS/VMess outbounds.
+	delete(obj, "mux")
+	if settings, ok := obj["settings"].(map[string]any); ok {
+		delete(settings, "multiplex")
 	}
 	return json.Marshal(obj)
 }
